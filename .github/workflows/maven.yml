@@ -40,7 +40,7 @@ jobs:
         cache: maven
         # Build and test the current microservice
     - name: Build ${{ matrix.service }}
-      run: mvn -B -f "${{ matrix.service }}/pom.xml" clean verify
+      run: mvn -B -f "${{ matrix.service }}/pom.xml" clean install
 # Save test reports, even if the Maven build fails
     - name: Upload test reports
       if: always()
