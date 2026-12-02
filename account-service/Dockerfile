@@ -1,32 +1,39 @@
-# Select a Maven image that already includes the Java 21 JDK for compiling the service.
+
+# Stage 1: Build the application using Maven and Java 21 JDK
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 
-# Set the working directory inside the temporary build container.
+# Set the working directory
 WORKDIR /workspace
 
-# Copy the Maven descriptor first so Docker can cache dependency downloads between builds.
+# Copy Maven configuration
 COPY pom.xml .
 
-# Download dependencies before copying source code to improve Docker layer caching.
+# Download Maven dependencies
 RUN mvn -B dependency:go-offline
 
-# Copy this microservice's Java source and resources into the build container.
+# Copy Java source code and resources
 COPY src ./src
 
-# Compile, run tests, and package the executable Spring Boot JAR.
-RUN mvn -B clean package
+# Build, test, package and install the application
+RUN mvn -B clean install
 
-# Start a fresh, smaller image containing only the Java 21 runtime for production execution.
+# Stage 2: Create the Java 21 runtime image
 FROM eclipse-temurin:21-jre
 
-# Set the working directory in the final runtime container.
+# Set the application directory
 WORKDIR /app
 
-# Copy only the packaged JAR from the build stage; Maven and source files stay out of the runtime image.
-COPY --from=build /workspace/target/*.jar app.jar
+# Create a restricted Linux application user
+RUN useradd --system --uid 10001 --create-home appuser
 
-# Document that the Spring Boot process listens on port 8080 inside the container.
+# Copy the executable JAR from the build stage
+COPY --from=build --chown=appuser:appuser /workspace/target/*.jar app.jar
+
+# Run using the non-root application user
+USER appuser
+
+# Document the application port
 EXPOSE 8080
 
-# Launch the Spring Boot application when this container starts.
+# Start the Spring Boot application
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
