@@ -1,4 +1,22 @@
+
+# Exclude Maven build output
 target/
+
+# Exclude Git repository metadata
 .git/
+
+# Exclude IntelliJ IDEA files
 .idea/
+
+# Exclude VS Code configuration
 .vscode/
+
+# Exclude environment files and secrets
+.env
+.env.*
+
+# Allow an example environment file
+!.env.example
+
+# Exclude application log files
+*.log
