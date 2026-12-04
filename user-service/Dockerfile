@@ -1,5 +1,5 @@
 
-# Stage 1: Build the application using Maven and Java 21 JDK
+# Stage 1: Build the application using Maven and Java 21 JDKs
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 
 # Set the working directory inside the build container
