@@ -24,4 +24,8 @@ spec:
           imagePullPolicy: Always
 
           ports:
-            - containerPort: 8080
+            - containerPort: 8085
+
+          envFrom:
+            - configMapRef:
+                name: notification-service-config
