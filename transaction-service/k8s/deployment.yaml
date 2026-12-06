@@ -3,25 +3,32 @@ apiVersion: apps/v1
 kind: Deployment
 
 metadata:
-  name: account-service
+  name: transaction-service
 
 spec:
   replicas: 1
 
   selector:
     matchLabels:
-      app: account-service
+      app: transaction-service
 
   template:
     metadata:
       labels:
-        app: account-service
+        app: transaction-service
 
     spec:
       containers:
-        - name: account-service
+        - name: transaction-service
           image: REPLACE_WITH_ECR_IMAGE_URI
           imagePullPolicy: Always
 
           ports:
-            - containerPort: 8080
+            - containerPort: 8083
+
+          envFrom:
+            - configMapRef:
+                name: transaction-service-config
+
+            - secretRef:
+                name: transaction-service-secret

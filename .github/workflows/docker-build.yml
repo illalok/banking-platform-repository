@@ -1,0 +1,50 @@
+
+name: Docker Image Build
+
+on:
+  push:
+    branches: ["main"]
+
+  pull_request:
+    branches: ["main"]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build:
+
+    name: Build ${{ matrix.service }} Docker Image
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - user-service
+          - account-service
+          - transaction-service
+          - payment-service
+          - notification-service
+
+    steps:
+      # Checkout repository
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+      # Configure Docker Buildx
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Build Docker image
+      - name: Build ${{ matrix.service }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          file: ./${{ matrix.service }}/Dockerfile
+          tags: ${{ matrix.service }}:ci
+          push: false
+          load: true

@@ -3,25 +3,29 @@ apiVersion: apps/v1
 kind: Deployment
 
 metadata:
-  name: account-service
+  name: payment-service
 
 spec:
   replicas: 1
 
   selector:
     matchLabels:
-      app: account-service
+      app: payment-service
 
   template:
     metadata:
       labels:
-        app: account-service
+        app: payment-service
 
     spec:
       containers:
-        - name: account-service
+        - name: payment-service
           image: REPLACE_WITH_ECR_IMAGE_URI
           imagePullPolicy: Always
 
           ports:
-            - containerPort: 8080
+            - containerPort: 8084
+
+          envFrom:
+            - configMapRef:
+                name: payment-service-config
