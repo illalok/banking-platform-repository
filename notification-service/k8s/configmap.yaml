@@ -1,0 +1,10 @@
+
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: payment-service-config
+
+data:
+  KAFKA_BOOTSTRAP_SERVERS: "REPLACE_WITH_KAFKA_BROKER_ADDRESS"
+  TRANSACTION_SERVICE_URL: "http://transaction-service:8083"
