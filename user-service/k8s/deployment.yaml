@@ -24,4 +24,11 @@ spec:
           imagePullPolicy: Always
 
           ports:
-            - containerPort: 8080
+            - containerPort: 8081
+
+          envFrom:
+            - configMapRef:
+                name: user-service-config
+
+            - secretRef:
+                name: user-service-secret
