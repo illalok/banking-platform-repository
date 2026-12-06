@@ -1,12 +1,14 @@
 
 name: Docker Image Build and Security Scan
 
+# Start after the Maven CI workflow completes
 on:
-  push:
-    branches: ["main"]
-
-  pull_request:
-    branches: ["main"]
+  workflow_run:
+    workflows: ["Java CI with Maven"]
+    types:
+      - completed
+    branches:
+      - main
 
   workflow_dispatch:
 
@@ -15,6 +17,9 @@ permissions:
 
 jobs:
   docker-build:
+
+    # Continue only if Maven succeeded
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
 
     name: Build and Scan ${{ matrix.service }}
 
@@ -31,9 +36,11 @@ jobs:
           - notification-service
 
     steps:
-      # Checkout source code
+      # Checkout the exact commit tested by Maven
       - name: Checkout source code
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       # Configure Docker Buildx
       - name: Set up Docker Buildx
@@ -62,7 +69,7 @@ jobs:
           exit-code: "0"
           output: trivy-results.txt
 
-      # Upload security scan report
+      # Upload security report
       - name: Upload Trivy security report
         if: always()
         uses: actions/upload-artifact@v7
