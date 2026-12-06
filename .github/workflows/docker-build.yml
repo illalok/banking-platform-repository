@@ -1,7 +1,6 @@
 
-name: Docker Image Build and Security Scan
+name: Docker Image Build, Scan and Push to ECR
 
-# Start after the Maven CI workflow completes
 on:
   workflow_run:
     workflows: ["Java CI with Maven"]
@@ -14,15 +13,13 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   docker-build:
-
-    # Continue only if Maven succeeded
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
 
-    name: Build and Scan ${{ matrix.service }}
-
+    name: Build, Scan and Push ${{ matrix.service }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -36,17 +33,17 @@ jobs:
           - notification-service
 
     steps:
-      # Checkout the exact commit tested by Maven
+      # 1. Checkout the exact commit tested by Maven
       - name: Checkout source code
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      # Configure Docker Buildx
+      # 2. Configure Docker Buildx
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # Build Docker image
+      # 3. Build Docker image locally
       - name: Build ${{ matrix.service }} image
         uses: docker/build-push-action@v6
         with:
@@ -56,7 +53,7 @@ jobs:
           push: false
           load: true
 
-      # Scan Docker image using Trivy
+      # 4. Scan image using Trivy
       - name: Scan ${{ matrix.service }} image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -69,7 +66,7 @@ jobs:
           exit-code: "0"
           output: trivy-results.txt
 
-      # Upload security report
+      # 5. Upload security report
       - name: Upload Trivy security report
         if: always()
         uses: actions/upload-artifact@v7
@@ -78,3 +75,26 @@ jobs:
           path: trivy-results.txt
           if-no-files-found: ignore
           retention-days: 7
+
+      # 6. Authenticate GitHub Actions with AWS using OIDC
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # 7. Log in to Amazon ECR
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # 8. Tag the image for ECR
+      - name: Tag Docker image
+        run: |
+          docker tag ${{ matrix.service }}:ci \
+            ${{ vars.ECR_REGISTRY }}/${{ matrix.service }}:${{ github.sha }}
+
+      # 9. Push Docker image to ECR
+      - name: Push Docker image to ECR
+        run: |
+          docker push \
+            ${{ vars.ECR_REGISTRY }}/${{ matrix.service }}:${{ github.sha }}
