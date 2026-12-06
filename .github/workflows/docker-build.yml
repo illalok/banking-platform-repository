@@ -1,5 +1,5 @@
 
-name: Docker Image Build
+name: Docker Image Build and Security Scan
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
 jobs:
   docker-build:
 
-    name: Build ${{ matrix.service }} Docker Image
+    name: Build and Scan ${{ matrix.service }}
 
     runs-on: ubuntu-latest
 
@@ -31,7 +31,7 @@ jobs:
           - notification-service
 
     steps:
-      # Checkout repository
+      # Checkout source code
       - name: Checkout source code
         uses: actions/checkout@v7
 
@@ -48,3 +48,26 @@ jobs:
           tags: ${{ matrix.service }}:ci
           push: false
           load: true
+
+      # Scan Docker image using Trivy
+      - name: Scan ${{ matrix.service }} image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ matrix.service }}:ci
+          scan-type: image
+          format: table
+          severity: HIGH,CRITICAL
+          vuln-type: os,library
+          ignore-unfixed: true
+          exit-code: "0"
+          output: trivy-results.txt
+
+      # Upload security scan report
+      - name: Upload Trivy security report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.service }}-security-report
+          path: trivy-results.txt
+          if-no-files-found: ignore
+          retention-days: 7
