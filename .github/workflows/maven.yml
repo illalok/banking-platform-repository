@@ -51,4 +51,4 @@ jobs:
         if-no-files-found: ignore
         retention-days: 7
 
-        
+# Trigger a fresh CI run to validate the approved EC2 deployment workflow.
